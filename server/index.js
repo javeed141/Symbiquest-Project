@@ -29,7 +29,11 @@ function createApp() {
     .filter(Boolean);
   const origins = configuredOrigins.length
     ? configuredOrigins
-    : ["http://localhost:5173", "http://127.0.0.1:5173"];
+    : [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://frontend-gamma-livid-51.vercel.app",
+      ];
 
   const app = express();
   app.disable("x-powered-by");

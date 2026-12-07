@@ -33,7 +33,11 @@ def frontend_origins() -> list[str]:
     load_dotenv(RAG_ROOT / ".env")
     configured = os.getenv("FRONTEND_ORIGINS", "")
     origins = [origin.strip().rstrip("/") for origin in configured.split(",") if origin.strip()]
-    return origins or ["http://localhost:5173", "http://127.0.0.1:5173"]
+    return origins or [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://frontend-gamma-livid-51.vercel.app",
+    ]
 
 
 def embeddings() -> MistralAIEmbeddings:

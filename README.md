@@ -1,74 +1,24 @@
-# Suchitra Academy Policy Guide
+# Suchitra Academy Policy Q&A
 
-Run the React frontend, FastAPI policy API, and Node.js account API in three separate terminals. Start each terminal at the project root.
+A RAG-based Q&A tool over the ~100-page Suchitra Academy Policies PDF with policy/section/page citations and abstention on unanswerable questions. Includes a CLI (`rag/ask.py`), eval script (`rag/evaluate.py`), FastAPI service (`rag/`), Node/MongoDB account API (`server/`), and React UI (`frontend/`).
 
-## First-time setup
+**Quick run (from `rag/`):** `python ingest.py` → `python ask.py "<question>"` → `python evaluate.py` (see [`rag/README.md`](rag/README.md), [`server/README.md`](server/README.md), and [`frontend/README.md`](frontend/README.md) for full setup & deploy).
 
-Use Node.js 22 or later and the `symbiquest-rag` Conda environment. Create the environment only if it is missing.
+## Key Design Decisions & Why
+- **Local FAISS retrieval over full-prompt stuffing:** Indexing the PDF once (`ingest.py`) with Mistral embeddings into a local FAISS index keeps query latency/cost low and attaches exact policy title, section, and page metadata to every chunk.
+- **Metadata-backed citations & strict abstention:** The OpenRouter LLM answers only from the retrieved excerpts, while Python formats citations from stored metadata rather than letting the model invent section names or page numbers.
+- **Full-stack wrapper:** Added FastAPI + React + Node/MongoDB auth/history so the tool works both as a CLI/eval script and as a deployable web app.
 
-```bash
-conda create -n symbiquest-rag python=3.11
-```
+## What Works Well
+- Accurate factual lookups with exact policy, section, and page citations.
+- Reliable abstention when questions are outside the document (no hallucinated policies).
+- Fast local querying once the FAISS index is built, with reproducible CLI and `evaluate.py` runs.
 
-- In `rag/.env`, set `MISTRAL_API_KEY` and `OPENROUTER_API_KEY`. Use [`rag/.env.example`](rag/.env.example) for the variable names.
-- In `server/.env`, set `MONGODB_URI` and `JWT_SECRET`. Use [`server/.env.example`](server/.env.example) for the defaults. Run `openssl rand -hex 32` to generate a JWT secret for a new setup.
-- If you use MongoDB Atlas, use its connection URI. If your URI points to local MongoDB, start your local instance first. On Linux with `mongod` installed as a systemd service, run `sudo systemctl start mongod`.
-- Place the policy PDF at `rag/docs/suchitra-academy-policies.pdf`. If `rag/data/policy-index.zip` is missing or the PDF has changed, run `python ingest.py` from `rag/` after installing the Python dependencies.
+## What Doesn’t & Why
+- **Layout-dependent heading detection:** Section parsing relies on the PDF's formatting; irregular headings or tables can split context awkwardly.
+- **Top-4 retrieval limit:** Fetching only 4 passages can miss answers that require combining rules spread across multiple sections or policies.
+- **Heuristic eval scoring:** `evaluate.py` checks expected concepts, cited sources, and abstention rather than full semantic equivalence, so nuanced answers still need manual review.
 
-## Terminal 1 · FastAPI policy API
-
-```bash
-cd rag
-conda activate symbiquest-rag
-python -m pip install -r requirements.txt  # first setup or after requirements change
-test -f data/policy-index.zip || python ingest.py
-python -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
-```
-
-## Terminal 2 · Node.js account API
-
-```bash
-cd server
-npm ci  # first setup or after the lockfile changes
-npm start
-```
-
-## Terminal 3 · React frontend
-
-```bash
-cd frontend
-npm ci  # first setup or after the lockfile changes
-npm run dev
-```
-
-Open `http://localhost:5173` for the public guide, `/sign-in` to sign in, or `/chat` for saved conversations. FastAPI runs on port `8000`, and the account API runs on port `3001`. If a port is already in use by the project, reuse that process or stop it in its own terminal with `Ctrl+C` before restarting.
-
-## Deploy the three services
-
-For separate API hosts, edit [`frontend/src/apiUrls.jsx`](frontend/src/apiUrls.jsx) and set `RAG_BACKEND_URL` to the public FastAPI base URL and `ACCOUNT_BACKEND_URL` to the public Node base URL. Use the URLs assigned by your hosts, such as `https://rag.example.com` and `https://accounts.example.com`. React appends the endpoint paths. After editing the URLs, rebuild React.
-
-Set each backend variable on the service listed in the table.
-
-| Service | Environment variable | Example value |
-| --- | --- | --- |
-| Node account API | `POLICY_API_URL` | `https://rag.example.com` |
-| Node account API and FastAPI | `FRONTEND_ORIGINS` | `https://guide.example.com` |
-| Node account API | `HOST` | `0.0.0.0` |
-
-For `FRONTEND_ORIGINS`, include the scheme and domain of the deployed React site. Use a comma-separated list for multiple approved frontend domains.
-
-1. **FastAPI from `rag/`.** Install with `python -m pip install -r requirements.txt`. Set `MISTRAL_API_KEY` and `OPENROUTER_API_KEY` in the service environment. Supply the PDF at `docs/suchitra-academy-policies.pdf` and its matching FAISS index at `data/policy-index.zip`, or run `python ingest.py` with the PDF and Mistral key on the deployed filesystem. Start with `python -m uvicorn main:app --host 0.0.0.0 --port "${PORT:-8000}"`.
-2. **Node from `server/`.** Install with `npm ci`, set `MONGODB_URI` and `JWT_SECRET` in the service environment, and run `npm start`. The server uses `PORT` from the host when provided. `POLICY_API_URL` is the FastAPI address reachable from Node, which can be an internal service URL if supported by your host.
-3. **React from `frontend/`.** Run `npm ci && npm run build` and publish `dist/`. Configure the static host to serve `index.html` on routes such as `/sign-in`, `/sign-up`, and `/chat` so direct visits and refreshes work. [Vite static deployment guide](https://vite.dev/guide/static-deploy.html)
-
-On localhost, React uses the local Vite proxy for `/api`. If you deploy all services under one public domain with an equivalent reverse proxy, both deployment URLs in `apiUrls.jsx` can stay empty.
-
-## Optional Streamlit tester
-
-```bash
-cd rag
-conda activate symbiquest-rag
-python -m streamlit run streamlit_app.py
-```
-
-See the [policy API and evaluation guide](rag/README.md), [account API guide](server/README.md), and [frontend guide](frontend/README.md) for component details.
+## What I’d Change With More Time
+- Add hybrid search (BM25 + dense embeddings) with a reranker and higher/adaptive `k` to improve recall on multi-section questions.
+- Improve PDF table/layout parsing and add an LLM-as-a-judge step alongside keyword checks in `evaluate.py`.
