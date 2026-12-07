@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, BookOpen, BusFront, CalendarDays,
-  CircleAlert, FileText, Info, LoaderCircle, Utensils,
+  CircleAlert, FileText, Info, LoaderCircle, Mic, Square, Utensils,
 } from 'lucide-react';
 import libraryPhoto from './assets/school-library.webp';
 import { askPolicy, handbookUrl, maxQuestionLength } from './policyApi.js';
+import { useSpeechInput } from './useSpeechInput.js';
 
 const examples = [
   {
@@ -86,6 +87,12 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const inputRef = useRef(null);
   const resultRef = useRef(null);
+  const voice = useSpeechInput((transcript) => {
+    setQuestion(transcript);
+    void submitQuestion(transcript);
+  });
+  const capturingVoice = voice.phase !== 'idle';
+  const busy = loading || capturingVoice;
 
   useEffect(() => {
     if (result) resultRef.current?.scrollIntoView({ block: 'nearest' });
@@ -96,6 +103,7 @@ export default function App() {
     setInputError('');
     setRequestError('');
     setResult(null);
+    voice.clearError();
   }
 
   function selectExample(example) {
@@ -103,13 +111,14 @@ export default function App() {
     inputRef.current?.focus();
   }
 
-  async function submitQuestion(event) {
-    event.preventDefault();
+  async function submitQuestion(value) {
     if (loading) return;
 
-    const trimmed = question.trim();
-    if (!trimmed) {
-      setInputError('Enter a question about the school policies.');
+    const trimmed = value.trim();
+    if (!trimmed || trimmed.length > maxQuestionLength) {
+      setInputError(trimmed
+        ? `Use at most ${maxQuestionLength.toLocaleString()} characters.`
+        : 'Enter a question about the school policies.');
       inputRef.current?.focus();
       return;
     }
@@ -117,6 +126,7 @@ export default function App() {
     setInputError('');
     setRequestError('');
     setResult(null);
+    voice.clearError();
     setLoading(true);
     try {
       setResult(await askPolicy(trimmed));
@@ -125,6 +135,11 @@ export default function App() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (!busy) void submitQuestion(question);
   }
 
   return (
@@ -158,7 +173,7 @@ export default function App() {
         <div className="guide-layout">
           <section id="ask" className="question-panel" aria-labelledby="ask-title">
             <h2 id="ask-title">Ask a policy question</h2>
-            <form onSubmit={submitQuestion} aria-busy={loading} noValidate>
+            <form onSubmit={handleSubmit} aria-busy={loading} noValidate>
               <label htmlFor="policy-question">Your question</label>
               <textarea
                 id="policy-question"
@@ -168,7 +183,7 @@ export default function App() {
                 value={question}
                 placeholder="For example, how long can a student borrow a library book?"
                 maxLength={maxQuestionLength}
-                readOnly={loading}
+                readOnly={busy}
                 aria-invalid={Boolean(inputError)}
                 aria-describedby={inputError ? 'question-error' : undefined}
                 onChange={(event) => updateQuestion(event.target.value)}
@@ -181,7 +196,18 @@ export default function App() {
                 </div>
               )}
               <div className="form-actions">
-                <button className="ask-button" type="submit" disabled={loading}>
+                <button
+                  className="voice-button"
+                  type="button"
+                  onClick={voice.toggle}
+                  disabled={!voice.supported || loading || voice.phase === 'finishing'}
+                  aria-describedby="voice-status"
+                  data-capturing={capturingVoice}
+                >
+                  {capturingVoice ? <Square size={15} aria-hidden="true" /> : <Mic size={17} aria-hidden="true" />}
+                  {voice.phase === 'finishing' ? 'Finishing…' : capturingVoice ? 'Stop listening' : 'Use microphone'}
+                </button>
+                <button className="ask-button" type="submit" disabled={busy}>
                   {loading ? (
                     <><LoaderCircle className="spinner" size={17} aria-hidden="true" /> Searching…</>
                   ) : (
@@ -189,6 +215,12 @@ export default function App() {
                   )}
                 </button>
               </div>
+              <p className="voice-status" id="voice-status" role="status">
+                {!voice.supported && 'Voice input is unavailable in this browser. You can still type your question.'}
+                {voice.phase === 'listening' && 'Listening… Your question will send automatically when you finish.'}
+                {voice.phase === 'finishing' && 'Finishing transcription…'}
+              </p>
+              {voice.error && <p className="field-error" role="alert">{voice.error}</p>}
             </form>
             {loading && <p className="loading-message" role="status">Looking through the school handbook…</p>}
             {result && <div className="result" ref={resultRef}><PolicyAnswer result={result} /></div>}
@@ -199,7 +231,7 @@ export default function App() {
             <ul>
               {examples.map(({ label, question: example, icon: Icon }) => (
                 <li key={label}>
-                  <button type="button" className="example-button" disabled={loading} onClick={() => selectExample(example)}>
+                  <button type="button" className="example-button" disabled={busy} onClick={() => selectExample(example)}>
                     <span className="example-icon"><Icon size={19} strokeWidth={1.8} aria-hidden="true" /></span>
                     <span className="example-copy">
                       <strong>{label}</strong>

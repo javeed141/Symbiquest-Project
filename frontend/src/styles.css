@@ -100,21 +100,25 @@ button:disabled { cursor: wait; }
 .question-panel textarea::placeholder { color: #626d63; }
 .question-panel textarea[aria-invalid='true'] { border-color: #a94332; }
 .field-error { margin: 8px 0 0; color: #9b362b; font-size: 14px; }
-.form-actions { display: flex; justify-content: flex-end; margin-top: 15px; }
-.ask-button {
+.form-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 9px; margin-top: 15px; }
+.ask-button, .voice-button {
   display: inline-flex;
   justify-content: center;
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  padding: 0 17px;
+  padding: 0 14px;
   border: 1px solid transparent;
   border-radius: 7px;
-  background: var(--green);
-  color: #fffefa;
   font-size: 14px;
   font-weight: 700;
 }
+.voice-button { background: #f0f4ed; border-color: #d7ddd4; color: var(--green); }
+.voice-button:not(:disabled):hover, .voice-button[data-capturing='true'] { background: #e3ece1; border-color: #abbeb1; }
+.voice-button:disabled { opacity: 0.65; cursor: default; }
+.voice-status { margin: 9px 0 0; font-size: 13px; color: var(--muted); }
+.voice-status:empty { margin: 0; }
+.ask-button { background: var(--green); color: #fffefa; }
 .ask-button:not(:disabled):hover { background: var(--green-dark); }
 .ask-button:disabled { opacity: 0.78; }
 .spinner { animation: spin 1s linear infinite; }
@@ -206,7 +210,7 @@ button:disabled { cursor: wait; }
   .guide-layout { grid-template-columns: 1fr; margin-block: 21px 30px; }
   .question-panel, .examples-panel { padding: 17px; }
   .guide-layout h2 { font-size: 22px; }
-  .ask-button { width: 100%; }
+  .ask-button { flex-grow: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
