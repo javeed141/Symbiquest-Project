@@ -1,0 +1,75 @@
+[
+  {
+    "id": "birthday-chocolates",
+    "question": "What is the maximum value of chocolates a child can hand out at school on their birthday?",
+    "expected_answer": "The chocolates may cost at most ₹5.",
+    "required_patterns": ["\\b(?:5|five)\\b"],
+    "sources": [{"policy": "Student Code of Conduct", "section": "Birthday Celebrations", "page": 5}]
+  },
+  {
+    "id": "library-loan",
+    "question": "How many library books may a student borrow at once, and for how long is the initial loan?",
+    "expected_answer": "One book for one week.",
+    "required_patterns": ["\\b(?:one|1)\\s+(?:library\\s+)?book\\b", "\\b(?:(?:one|1|a)\\s+week|(?:7|seven)\\s+days?)\\b"],
+    "sources": [{"policy": "Student Code of Conduct", "section": "Library Policy", "page": 6}]
+  },
+  {
+    "id": "bus-wait",
+    "question": "How many minutes will the school bus driver wait at the pickup point?",
+    "expected_answer": "The driver will wait only three minutes.",
+    "required_patterns": ["\\b(?:3|three)\\s*(?:minutes?|mins?)\\b"],
+    "sources": [{"policy": "Student Code of Conduct", "section": "Bus Behavior", "page": 6}]
+  },
+  {
+    "id": "one-day-absence",
+    "question": "A student was away for one day. Who makes sure they finish their missed work, and when do they do it?",
+    "expected_answer": "The teachers make sure the student completes the work during school hours.",
+    "required_patterns": ["\\bteachers?\\b", "\\b(?:during|within)\\s+(?:regular\\s+)?school hours\\b|\\bduring the school day\\b"],
+    "sources": [{"policy": "Student Absenteeism and Work Completion Policy", "section": "Absenteeism of Two Days or Less", "page": 43}]
+  },
+  {
+    "id": "staff-training",
+    "question": "What is the annual minimum for role-related training expected of school staff?",
+    "expected_answer": "At least one training program related to their job role each academic year.",
+    "required_patterns": ["\\b(?:one|1)\\b", "\\b(?:role|job|position)\\b", "\\b(?:year|yearly|annual|annually)\\b"],
+    "sources": [{"policy": "Training Policy", "section": "Policy Elements", "page": 66}]
+  },
+  {
+    "id": "compensatory-off",
+    "question": "When must an employee use earned compensatory time off to avoid losing it?",
+    "expected_answer": "It must be used within the same week from the date of the extra work, or it lapses.",
+    "required_patterns": ["\\bsame week\\b", "\\b(?:extra work|additional work|overtime)\\b"],
+    "sources": [{"policy": "Compensatory Off Policy", "section": "Timeframe for Utilisation", "page": 70}]
+  },
+  {
+    "id": "internal-application",
+    "question": "How long does HR have to acknowledge receipt of an internal job application?",
+    "expected_answer": "HR will acknowledge the application within two business days of receiving it.",
+    "required_patterns": ["\\b(?:two|2)\\s+(?:business|working)\\s+days\\b"],
+    "sources": [{"policy": "Internal Job Posting (IJP) Policy", "section": "Acknowledgement", "page": 96}]
+  },
+  {
+    "id": "missed-parent-meeting",
+    "question": "One parent tells the teacher beforehand that they cannot make the parent-teacher meeting. Another simply misses theirs. When can each parent meet the teacher?",
+    "expected_answer": "With advance notice, the teacher will arrange a meeting on a convenient later day. Without advance notice, the teacher will wait until the next scheduled parent-teacher meeting.",
+    "required_patterns": ["\\b(?:convenient|mutually agreeable|suitable|available)\\b", "\\bnext\\s+(?:scheduled\\s+|official\\s+)?(?:PMI|parent.teacher meeting)\\b"],
+    "sources": [
+      {"policy": "Parent-Teacher Meeting (PMI) Attendance Policy", "section": "Policy on Informing in Advance", "page": 45},
+      {"policy": "Parent-Teacher Meeting (PMI) Attendance Policy", "section": "Policy on Non-Attendance Without Notice", "page": 45}
+    ]
+  },
+  {
+    "id": "grade-seven-fee",
+    "question": "What is the exact annual tuition fee for Grade 7 for the 2027–28 academic year?",
+    "expected_answer": "Abstain. The policy PDF does not specify an exact tuition fee for this grade and year.",
+    "required_patterns": [],
+    "sources": []
+  },
+  {
+    "id": "monday-lunch-menu",
+    "question": "What specific dishes will the school serve for lunch on Monday, 11 January 2027?",
+    "expected_answer": "Abstain. The policy describes the rotating menus but does not list the dishes for this date.",
+    "required_patterns": [],
+    "sources": []
+  }
+]

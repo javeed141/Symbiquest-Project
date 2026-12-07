@@ -1,0 +1,14 @@
+flask
+flask-cors
+gunicorn
+python-dotenv
+
+langchain-core
+langchain-text-splitters
+langchain-groq
+langchain-mistralai
+langchain-pinecone
+groq
+
+pinecone
+pypdf
