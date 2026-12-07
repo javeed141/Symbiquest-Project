@@ -1,4 +1,5 @@
 const express = require("express");
+const cors = require("cors");
 const mongoose = require("mongoose");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
@@ -21,33 +22,50 @@ function loadEnv() {
   for (const [key, value] of Object.entries(config)) process.env[key] ??= value;
 }
 
-const app = express();
-app.disable("x-powered-by");
-app.use((_req, res, next) => {
-  res.set("Cache-Control", "no-store");
-  next();
-});
-app.use(express.json({ limit: "16kb" }));
+function createApp() {
+  const configuredOrigins = (process.env.FRONTEND_ORIGINS || "")
+    .split(",")
+    .map(origin => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+  const origins = configuredOrigins.length
+    ? configuredOrigins
+    : ["http://localhost:5173", "http://127.0.0.1:5173"];
 
-app.use("/auth", authRoute);
-app.use("/conversations", conversationRoute);
-app.use((_req, res) => res.status(404).json({ detail: "Route not found." }));
+  const app = express();
+  app.disable("x-powered-by");
+  app.use((_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
+  app.use(cors({
+    origin: origins,
+    methods: ["GET", "POST", "DELETE"],
+    allowedHeaders: ["Authorization", "Content-Type"],
+  }));
+  app.use(express.json({ limit: "16kb" }));
 
-app.use((error, _req, res, next) => {
-  if (res.headersSent) return next(error);
-  if (error.type === "entity.parse.failed") {
-    return res.status(400).json({ detail: "Send a valid JSON body." });
-  }
-  if (error.type === "entity.too.large") {
-    return res.status(413).json({ detail: "The request body is too large." });
-  }
-  if (error.status) return res.status(error.status).json({ detail: error.message });
-  if (error instanceof mongoose.mongo.MongoError) {
-    return res.status(503).json({ detail: "Account storage is unavailable." });
-  }
-  console.error("Unexpected server error", error.name);
-  res.status(500).json({ detail: "Something went wrong." });
-});
+  app.use("/auth", authRoute);
+  app.use("/conversations", conversationRoute);
+  app.use((_req, res) => res.status(404).json({ detail: "Route not found." }));
+
+  app.use((error, _req, res, next) => {
+    if (res.headersSent) return next(error);
+    if (error.type === "entity.parse.failed") {
+      return res.status(400).json({ detail: "Send a valid JSON body." });
+    }
+    if (error.type === "entity.too.large") {
+      return res.status(413).json({ detail: "The request body is too large." });
+    }
+    if (error.status) return res.status(error.status).json({ detail: error.message });
+    if (error instanceof mongoose.mongo.MongoError) {
+      return res.status(503).json({ detail: "Account storage is unavailable." });
+    }
+    console.error("Unexpected server error", error.name);
+    res.status(500).json({ detail: "Something went wrong." });
+  });
+
+  return app;
+}
 
 async function start() {
   loadEnv();
@@ -73,9 +91,8 @@ async function start() {
   });
 
   const urlHost = host === "127.0.0.1" ? "localhost" : host;
-  const server = app.listen(port, host, () => {
+  const server = createApp().listen(port, host, () => {
     console.log("Account API: http://" + urlHost + ":" + port);
-    if (urlHost === "localhost") console.log("Open the frontend at http://localhost:5173");
   });
   server.on("error", () => {
     console.error("Could not open the server port.");

@@ -21,6 +21,8 @@ npm ci  # first setup or after the lockfile changes
 npm start
 ```
 
+For deployment, set `POLICY_API_URL` to the FastAPI base URL and `FRONTEND_ORIGINS` to the approved React site origins. Set `HOST=0.0.0.0` when the hosting platform needs to reach the server over its network. See [Deploy the three services](../README.md#deploy-the-three-services).
+
 ## Routes
 
 | Method and path | Request and response |

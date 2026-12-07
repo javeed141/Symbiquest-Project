@@ -1,3 +1,5 @@
+import { authApiBase } from './apiUrls.js';
+
 export const chatPageSize = 30;
 
 async function request(path, token, { method = 'GET', body, signal, timeout = 12_000 } = {}) {
@@ -6,7 +8,7 @@ async function request(path, token, { method = 'GET', body, signal, timeout = 12
   const deadline = AbortSignal.timeout(timeout);
   let response;
   try {
-    response = await fetch(`/api/conversations${path}`, {
+    response = await fetch(`${authApiBase}/conversations${path}`, {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,

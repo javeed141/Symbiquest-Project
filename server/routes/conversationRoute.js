@@ -46,7 +46,8 @@ async function findChat(accountId, chatId) {
 }
 
 async function askPolicy(question) {
-  const endpoint = new URL("/ask", process.env.POLICY_API_URL || "http://127.0.0.1:8000");
+  const base = process.env.POLICY_API_URL?.trim() || "http://127.0.0.1:8000";
+  const endpoint = new URL("ask", base.replace(/\/+$/, "") + "/");
   let response;
   let data;
   try {

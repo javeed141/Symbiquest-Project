@@ -1,4 +1,6 @@
-export const handbookUrl = '/api/handbook';
+import { policyApiBase } from './apiUrls.js';
+
+export const handbookUrl = `${policyApiBase}/handbook`;
 export const maxQuestionLength = 2000;
 
 function errorMessage(status, detail) {
@@ -19,7 +21,7 @@ function isCitation(citation) {
 export async function askPolicy(question) {
   let response;
   try {
-    response = await fetch('/api/ask', {
+    response = await fetch(`${policyApiBase}/ask`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question }),

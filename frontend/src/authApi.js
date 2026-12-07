@@ -1,3 +1,5 @@
+import { authApiBase } from './apiUrls.js';
+
 const sessionKey = 'suchitra-account';
 
 class AuthError extends Error {
@@ -14,7 +16,7 @@ async function authRequest(path, { body, token, signal } = {}) {
   const timeout = AbortSignal.timeout(12_000);
   let response;
   try {
-    response = await fetch(`/api/auth/${path}`, {
+    response = await fetch(`${authApiBase}/auth/${path}`, {
       method: body ? 'POST' : 'GET',
       headers,
       body: body ? JSON.stringify(body) : undefined,

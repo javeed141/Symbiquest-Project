@@ -29,6 +29,13 @@ def require_key(name: str) -> str:
     return key
 
 
+def frontend_origins() -> list[str]:
+    load_dotenv(RAG_ROOT / ".env")
+    configured = os.getenv("FRONTEND_ORIGINS", "")
+    origins = [origin.strip().rstrip("/") for origin in configured.split(",") if origin.strip()]
+    return origins or ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
 def embeddings() -> MistralAIEmbeddings:
     return MistralAIEmbeddings(
         model=EMBEDDING_MODEL,

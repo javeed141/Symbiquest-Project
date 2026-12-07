@@ -4,13 +4,13 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from policy_qa.service import Answer, get_service, validate_question
-from policy_qa.settings import PDF_PATH, ProviderError, SetupError
+from policy_qa.settings import PDF_PATH, ProviderError, SetupError, frontend_origins
 
 
 app = FastAPI(title="Suchitra Academy Policy Q&A")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=frontend_origins(),
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
