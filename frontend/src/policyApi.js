@@ -1,4 +1,4 @@
-import { policyApiBase } from './apiUrls.js';
+import { policyApiBase } from './apiUrls.jsx';
 
 export const handbookUrl = `${policyApiBase}/handbook`;
 export const maxQuestionLength = 2000;

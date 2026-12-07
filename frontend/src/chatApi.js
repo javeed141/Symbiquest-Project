@@ -1,4 +1,4 @@
-import { authApiBase } from './apiUrls.js';
+import { authApiBase } from './apiUrls.jsx';
 
 export const chatPageSize = 30;
 
