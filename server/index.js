@@ -78,7 +78,7 @@ async function start() {
   }
   const port = Number(process.env.PORT ?? 3001);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Set a valid PORT.");
-  const host = process.env.HOST || "127.0.0.1";
+  const host = process.env.HOST || "0.0.0.0";
 
   await mongoose.connect(process.env.MONGODB_URI.trim(), {
     dbName: process.env.MONGODB_DB || "symbiquest_policy_qa",
