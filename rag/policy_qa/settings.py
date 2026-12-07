@@ -9,7 +9,7 @@ RAG_ROOT = Path(__file__).resolve().parents[1]
 PDF_PATH = RAG_ROOT / "docs" / "suchitra-academy-policies.pdf"
 INDEX_PATH = RAG_ROOT / "data" / "policy-index.zip"
 EMBEDDING_MODEL = "mistral-embed"
-CHAT_MODEL = "openai/gpt-oss-20b"
+CHAT_MODEL = "deepseek/deepseek-v4.1-flash-1017"
 MAX_QUESTION_LENGTH = 2000
 
 

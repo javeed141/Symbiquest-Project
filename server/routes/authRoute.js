@@ -1,97 +1,98 @@
 const express = require("express");
-const router = express.Router();
-const jwt = require("jsonwebtoken");
-require('dotenv').config();
-
-// Models
 const User = require("../models/user.model");
-const Admin = require("../models/admin.model");
-const Employee = require("../models/employee.model");
+const { createToken, requireAuth } = require("../middleware/auth");
+const { fitsBcrypt, hashPassword, verifyPassword } = require("../utils/password");
 
-const UsersecretCode =process.env.UserScrtCode;
-const AdminSecretCode = process.env.AdminScrtCode
+const router = express.Router();
+const usernamePattern = /^[a-z0-9_ .-]{2,50}$/;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function normalize(value) {
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
+}
+
+function validPassword(password) {
+  return typeof password === "string" && password.length > 0 && password.length <= 128;
+}
+
+function publicUser(user) {
+  return {
+    id: String(user._id),
+    username: user.username ?? null,
+    displayName: user.displayName ?? user.username ?? null,
+    email: user.email,
+    createdAt: user.createdAt
+  };
+}
 
 router.post("/register", async (req, res) => {
-    const { email, name, password } = req.body;
-
-    const tempuser = await User.findOne({ email });
-    if (tempuser) return res.send({ status: "error", error: "Email In Use" });
-
-    try {
-        await User.create({ name, email, password });
-        res.send({ status: "ok" });
-    } catch (e) {
-        console.error(e);
-        res.send({ status: "error", error: "Network Issues" });
-    }
+  const username = normalize(req.body?.username);
+  const email = normalize(req.body?.email);
+  const password = req.body?.password;
+  if (!usernamePattern.test(username)) {
+    return res.status(422).json({ detail: "Use 2 to 50 characters (letters, numbers, spaces, ., -, _) for your user name." });
+  }
+  if (email.length > 254 || !emailPattern.test(email)) {
+    return res.status(422).json({ detail: "Enter a valid email address." });
+  }
+  if (!validPassword(password) || password.length < 8 || !/\p{L}/u.test(password) ||
+      !/[0-9]/.test(password) || !/[^\p{L}\p{N}\s]/u.test(password)) {
+    return res.status(422).json({ detail: "Use at least 8 characters with a letter, a number, and a special character." });
+  }
+  if (!fitsBcrypt(password)) {
+    return res.status(422).json({ detail: "Use a password of no more than 72 UTF-8 bytes." });
+  }
+  try {
+    const user = await User.create({
+      username,
+      displayName: req.body.username.trim(),
+      email,
+      password: await hashPassword(password)
+    });
+    res.status(201).json(publicUser(user));
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    const detail = error.keyPattern?.username
+      ? "An account already uses this username."
+      : "An account already uses this email.";
+    res.status(409).json({ detail });
+  }
 });
 
-// ----------------------
-// User Login
-// ----------------------
 router.post("/login", async (req, res) => {
-    const { email, password } = req.body
-    try {
-        const user = await User.findOne({ email, password });
-        if (user) {
-            const token = jwt.sign(
-                { name: user.name, email: user.email, role: "user" },
-                UsersecretCode
-            );
-            return res.send({
-                status: "ok",
-                token,
-                role: "user",
-                message: "User login successful",
-            });
-        }
+  const identifier = normalize(req.body?.username ?? req.body?.email);
+  const password = req.body?.password;
+  const emailLogin = identifier.length <= 254 && emailPattern.test(identifier);
+  if ((!emailLogin && !usernamePattern.test(identifier)) || !validPassword(password)) {
+    return res.status(422).json({ detail: "Enter a valid username or email and password." });
+  }
 
-        res.status(401).send({ status: "error", error: "Invalid credentials" });
+  const filter = emailLogin ? { email: identifier } : { username: identifier };
+  const user = await User.collection.findOne(filter, {
+    projection: { username: 1, displayName: 1, email: 1, createdAt: 1, password: 1, passwordHash: 1, passwordSalt: 1 }
+  });
+  if (!await verifyPassword(password, user)) {
+    return res.status(401).json({ detail: "Invalid username, email, or password." });
+  }
 
-    } catch (e) {
-        console.error(e);
-        res.send({ status: "error", error: "Network Issues" });
-    }
+  if (!user.password && fitsBcrypt(password)) {
+    await User.collection.updateOne(
+      { _id: user._id, password: { $exists: false }, passwordHash: user.passwordHash },
+      { $set: { password: await hashPassword(password) }, $unset: { passwordHash: "", passwordSalt: "" } }
+    );
+  }
+
+  res.json({
+    ...createToken(user._id),
+    tokenType: "Bearer",
+    user: publicUser(user)
+  });
 });
 
-router.post("/login/admin", async (req, res) => {
-    const { email, password } = req.body
-
-    try {
-        const admin = await Admin.findOne({ email, password });
-        if (admin) {
-            const token = jwt.sign(
-                { name: admin.name, email: admin.email, role: "superadmin" },
-                AdminSecretCode
-            );
-            return res.send({
-                status: "ok",
-                token,
-                role: "superadmin",
-                message: "Admin login successful",
-            });
-        }
-        const employee = await Employee.findOne({ email, password });
-        if (employee) {
-            const token = jwt.sign(
-                { name: employee.name, email: employee.email, role: "employee" },
-                AdminSecretCode
-            );
-            return res.send({
-                status: "ok",
-                token,
-                role: "employee",
-                message: "Employee login successful",
-            });
-        }
-
-        res.status(401).send({ status: "error", error: "Invalid credentials" });
-
-    } catch (e) {
-        console.error(e);
-        res.send({ status: "error", error: "Network Issues" });
-    }
+router.get("/me", requireAuth, async (req, res) => {
+  const user = await User.findById(req.userId);
+  if (!user) return res.status(401).json({ detail: "Sign in to continue." });
+  res.json(publicUser(user));
 });
 
-
-module.exports=router;
+module.exports = router;
